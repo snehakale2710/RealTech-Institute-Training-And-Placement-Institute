@@ -10,7 +10,6 @@ import Login from "./pages/Auth/Login";
 import Register from "./pages/Auth/Register";
 import ForgotPassword from "./pages/Auth/ForgotPassword";
 import ResetPassword from "./pages/Auth/ResetPassword";
-
 /* Student pages */
 import StudentDashboard from "./pages/Student/Dashboard/Dashboard";
 import StudentProfile from "./pages/Student/MyProfile/MyProfile";
