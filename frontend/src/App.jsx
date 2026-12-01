@@ -19,7 +19,6 @@ import StudentFees from "./pages/Student/Fees/Fees";
 import StudentStudyMaterial from "./pages/Student/StudyMaterial/StudyMaterial";
 import StudentAssignments from "./pages/Student/Assignments/Assignments";
 import StudentNotifications from "./pages/Student/Notifications/Notifications";
-
 /* Admin pages */
 import AdminDashboard from "./pages/Admin/Dashboard/Dashboard";
 import AdminStudents from "./pages/Admin/Students/Students";
