@@ -12,143 +12,150 @@
   border-right: 1px solid #e4c9af;
 }
 
+/* ---------- logo ---------- */
+
 .admin-sidebar-logo {
-  height: 75px;
+  height: 70px;
   display: flex;
   align-items: center;
-  padding: 0 20px;
-  gap: 12px;
+  gap: 10px;
+  padding: 0 18px;
   border-bottom: 1px solid #d9bda3;
   flex-shrink: 0;
 }
 
-.admin-logo-icon {
-  width: 38px;
-  height: 38px;
-  background: #ff790d;
-  color: #fff;
-  border-radius: 9px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 21px;
-  font-weight: bold;
+.admin-logo-mark {
+  flex-shrink: 0;
 }
 
 .admin-logo-text h3 {
-  font-size: 15px;
   margin: 0 0 3px;
+  font-size: 14px;
+  font-weight: 700;
   letter-spacing: 1px;
   color: #30251f;
+  white-space: nowrap;
 }
 
-.admin-logo-text span {
+.admin-logo-text h3 span {
+  color: #e8680a;
+}
+
+.admin-logo-text p {
+  margin: 0;
   font-size: 10px;
   color: #76675b;
+  white-space: nowrap;
 }
+
+/* ---------- menu ---------- */
 
 .admin-sidebar-menu {
   flex: 1;
-  padding: 15px 12px;
+  padding: 10px 12px 6px;
   overflow-y: auto;
-  scrollbar-width: none; /* Firefox: hide scrollbar */
+  scrollbar-width: none;
 }
 
 .admin-sidebar-menu::-webkit-scrollbar {
-  display: none; /* Chrome, Edge, Safari: hide scrollbar */
+  display: none;
+}
+
+.sidebar-group + .sidebar-group {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #dcc2a9;
 }
 
 .sidebar-section-title {
-  color: #8a7566;
-  font-size: 10px;
-  font-weight: 700;
-  letter-spacing: 1px;
+  margin: 6px 0 6px;
   padding: 0 10px;
-  margin: 17px 0 10px;
+  color: #a2530f;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.6px;
+  text-transform: uppercase;
 }
 
 .admin-menu-item {
   display: flex;
   align-items: center;
-  gap: 13px;
-  padding: 11px 12px;
-  margin-bottom: 5px;
+  gap: 12px;
+  padding: 9px 12px;
+  margin-bottom: 3px;
   border-radius: 10px;
   text-decoration: none;
   color: #211b17;
   font-size: 13px;
   font-weight: 600;
-  transition: 0.2s;
+  transition: background 0.2s ease;
+}
+
+.admin-menu-item svg {
+  flex-shrink: 0;
+}
+
+.admin-menu-label {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.admin-menu-name {
+  line-height: 1.25;
+}
+
+.admin-menu-sub {
+  margin-top: 2px;
+  font-size: 10.5px;
+  font-weight: 500;
+  opacity: 0.85;
 }
 
 .admin-menu-item:hover {
   background: #e8cbb1;
-  color: #211b17;
 }
 
 .admin-menu-item.active {
   background: #ff790d;
   color: #fff;
-  font-weight: 600;
 }
+
+.admin-menu-item:focus-visible {
+  outline: 3px solid #1d4ed8;
+  outline-offset: 2px;
+}
+
+/* ---------- footer ---------- */
 
 .admin-sidebar-footer {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 16px;
-  border-top: 1px solid #d9bda3;
   flex-shrink: 0;
+  padding: 8px 12px 10px;
+  border-top: 1px solid #d9bda3;
 }
 
-.admin-sidebar-avatar {
-  width: 35px;
-  height: 35px;
-  border-radius: 50%;
-  background: #ff790d;
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: bold;
-}
-
-.admin-sidebar-user h4 {
-  margin: 0 0 4px;
-  font-size: 12px;
-  color: #30251f;
-}
-
-.admin-sidebar-user p {
-  margin: 0;
-  color: #76675b;
-  font-size: 10px;
+.admin-sidebar-footer .admin-menu-item {
+  margin-bottom: 0;
 }
 
 /* Shorter screens: tighten spacing so the menu fits without scrolling */
-@media (max-height: 800px) {
-  .admin-sidebar-logo {
-    height: 65px;
+@media (max-height: 820px) {
+  .admin-menu-item {
+    padding: 7px 12px;
+    margin-bottom: 2px;
   }
 
-  .admin-sidebar-menu {
-    padding: 8px 12px;
+  .sidebar-group + .sidebar-group {
+    margin-top: 4px;
+    padding-top: 4px;
   }
 
   .sidebar-section-title {
-    margin: 10px 0 6px;
-  }
-
-  .admin-menu-item {
-    padding: 8px 12px;
-    margin-bottom: 3px;
-  }
-
-  .admin-sidebar-footer {
-    padding: 10px 16px;
+    margin: 4px 0;
   }
 }
 
+/* Collapsed icon-only sidebar */
 @media (max-width: 768px) {
   .admin-sidebar {
     width: 75px;
@@ -161,13 +168,12 @@
 
   .admin-logo-text,
   .sidebar-section-title,
-  .admin-menu-item span,
-  .admin-sidebar-user {
+  .admin-menu-label {
     display: none;
   }
 
   .admin-sidebar-menu {
-    padding: 15px 8px;
+    padding: 10px 8px;
   }
 
   .admin-menu-item {
@@ -176,7 +182,6 @@
   }
 
   .admin-sidebar-footer {
-    justify-content: center;
-    padding: 12px 5px;
+    padding: 8px;
   }
 }

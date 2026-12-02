@@ -1,7 +1,910 @@
-export default function Page() {
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ArrowDown,
+  ArrowUp,
+  ArrowUpDown,
+  BookOpen,
+  ChevronLeft,
+  ChevronRight,
+  CircleX,
+  EllipsisVertical,
+  Eye,
+  GraduationCap,
+  Pencil,
+  Plus,
+  RotateCcw,
+  Search,
+  TrendingUp,
+  Upload,
+  Users,
+  X,
+} from "lucide-react";
+
+import "./Students.css";
+
+/* ---------------------------------------------------------
+   DATA
+   Replace this with your API response (fetch in useEffect).
+   Every number on the page is calculated from this list.
+--------------------------------------------------------- */
+
+const COURSE_BATCHES = {
+  Btech: ["Btech-01", "Btech-02"],
+  Bcs: ["Bcs-01", "Bcs-02"],
+  BCA: ["BCA-01"],
+  MCA: ["MCA-01"],
+  Bcom: ["Bcom-01"],
+};
+
+const COURSES = Object.keys(COURSE_BATCHES);
+const ALL_BATCHES = Object.values(COURSE_BATCHES).flat();
+
+const isoDaysAgo = (days) => {
+  const d = new Date();
+  d.setDate(d.getDate() - days);
+  const month = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${d.getFullYear()}-${month}-${day}`;
+};
+
+const seedStudents = [
+  { id: "STU001", name: "Rahul Sharma", email: "rahul@123.com", phone: "6745364532", course: "Btech", batch: "Btech-01", joiningDate: isoDaysAgo(0), status: "Active" },
+  { id: "STU002", name: "Priya Varma", email: "priya@123.com", phone: "5364536456", course: "Bcs", batch: "Bcs-01", joiningDate: isoDaysAgo(0), status: "Active" },
+  { id: "STU003", name: "Riya Singh", email: "riya@123.com", phone: "5364536457", course: "Btech", batch: "Btech-01", joiningDate: "2026-07-24", status: "Active" },
+  { id: "STU004", name: "Neha Patel", email: "neha@123.com", phone: "5364536457", course: "Bcs", batch: "Bcs-01", joiningDate: "2026-05-20", status: "Active" },
+  { id: "STU005", name: "Amit Gupta", email: "amit@123.com", phone: "5364536457", course: "Btech", batch: "Btech-02", joiningDate: "2026-04-28", status: "Active" },
+  { id: "STU006", name: "Rohit Kumar", email: "rohit@123.com", phone: "5364536457", course: "Bcs", batch: "Bcs-02", joiningDate: "2026-07-20", status: "Active" },
+  { id: "STU007", name: "Rohit Kangne", email: "sneha@123.com", phone: "5364536457", course: "Btech", batch: "Btech-02", joiningDate: "2026-07-25", status: "Active" },
+  { id: "STU008", name: "Anjali Kumar", email: "anjali@123.com", phone: "5364536457", course: "Bcs", batch: "Bcs-02", joiningDate: "2026-03-10", status: "Inactive" },
+  { id: "STU009", name: "Vikas Gupta", email: "vikas@123.com", phone: "5364536457", course: "Btech", batch: "Btech-02", joiningDate: "2026-09-14", status: "Active" },
+  { id: "STU010", name: "Sachin Mehta", email: "sachin@123.com", phone: "5364536457", course: "Btech", batch: "Btech-02", joiningDate: "2026-09-23", status: "Active" },
+];
+
+const FIRST_NAMES = ["Aarav", "Diya", "Kabir", "Meera", "Ishaan", "Sneha", "Arjun", "Pooja", "Yash", "Nisha", "Varun", "Tanvi"];
+const LAST_NAMES = ["Joshi", "Patil", "Deshmukh", "Kulkarni", "Shinde", "More", "Jadhav"];
+
+/* Demo data so pagination has something to page through */
+const generatedStudents = Array.from({ length: 38 }, (_, i) => {
+  const course = COURSES[i % COURSES.length];
+  const batches = COURSE_BATCHES[course];
+  const first = FIRST_NAMES[i % FIRST_NAMES.length];
+  const last = LAST_NAMES[i % LAST_NAMES.length];
+  return {
+    id: `STU${String(11 + i).padStart(3, "0")}`,
+    name: `${first} ${last}`,
+    email: `${first}.${last}@123.com`.toLowerCase(),
+    phone: `98${String(10000000 + i * 1234567).slice(0, 8)}`,
+    course,
+    batch: batches[i % batches.length],
+    joiningDate: isoDaysAgo(30 + i * 6),
+    status: i % 8 === 3 ? "Inactive" : "Active",
+  };
+});
+
+const initialStudents = [...seedStudents, ...generatedStudents];
+
+/* ---------------------------------------------------------
+   HELPERS
+--------------------------------------------------------- */
+
+const PAGE_SIZE = 10;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const AVATAR_TONES = ["tone-blue", "tone-green", "tone-red", "tone-purple", "tone-orange", "tone-teal"];
+
+const COLUMNS = [
+  { key: "id", label: "Student ID", sortable: true },
+  { key: "profile", label: "Profile" },
+  { key: "name", label: "Name", sortable: true },
+  { key: "email", label: "Email", sortable: true },
+  { key: "phone", label: "Phone" },
+  { key: "course", label: "Course", sortable: true },
+  { key: "batch", label: "Batch", sortable: true },
+  { key: "joiningDate", label: "Joining Date", sortable: true },
+  { key: "status", label: "Status", sortable: true },
+  { key: "actions", label: "Actions" },
+];
+
+const SORTERS = {
+  id: (a, b) => a.id.localeCompare(b.id, undefined, { numeric: true }),
+  name: (a, b) => a.name.localeCompare(b.name),
+  email: (a, b) => a.email.localeCompare(b.email),
+  course: (a, b) => a.course.localeCompare(b.course),
+  batch: (a, b) => a.batch.localeCompare(b.batch, undefined, { numeric: true }),
+  joiningDate: (a, b) => a.joiningDate.localeCompare(b.joiningDate),
+  status: (a, b) => a.status.localeCompare(b.status),
+};
+
+const initials = (name) =>
+  name
+    .trim()
+    .split(/\s+/)
+    .map((part) => part[0])
+    .join("")
+    .slice(0, 2)
+    .toUpperCase();
+
+const toneFor = (id) =>
+  AVATAR_TONES[(parseInt(id.replace(/\D/g, ""), 10) || 0) % AVATAR_TONES.length];
+
+const formatDate = (iso) =>
+  new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", {
+    day: "2-digit",
+    month: "short",
+    year: "numeric",
+  });
+
+const formatPhone = (digits) => `+91 ${digits}`;
+
+/* Keep only the 10 digits, dropping spaces, dashes and a leading +91 */
+const normalizePhone = (value) => {
+  let digits = String(value).replace(/\D/g, "");
+  if (digits.length === 12 && digits.startsWith("91")) digits = digits.slice(2);
+  return digits;
+};
+
+const percentOf = (part, whole) =>
+  whole ? `${Math.round((part / whole) * 1000) / 10}%` : "0%";
+
+const nextStudentId = (list) => {
+  const highest = list.reduce(
+    (max, s) => Math.max(max, parseInt(s.id.replace(/\D/g, ""), 10) || 0),
+    0
+  );
+  return `STU${String(highest + 1).padStart(3, "0")}`;
+};
+
+/* One place for the rules, used by the form and by the CSV import */
+const validateStudent = (data, list, ignoreId) => {
+  if (!data.name.trim()) return "Enter the student's name.";
+  if (!EMAIL_PATTERN.test(data.email.trim())) return "Enter a valid email address.";
+  if (normalizePhone(data.phone).length !== 10) return "Enter a 10-digit phone number.";
+  if (!data.joiningDate) return "Choose a joining date.";
+  const taken = list.some(
+    (s) =>
+      s.id !== ignoreId &&
+      s.email.toLowerCase() === data.email.trim().toLowerCase()
+  );
+  if (taken) return "A student with this email already exists.";
+  return "";
+};
+
+const EMPTY_FORM = {
+  name: "",
+  email: "",
+  phone: "",
+  course: COURSES[0],
+  batch: COURSE_BATCHES[COURSES[0]][0],
+  joiningDate: isoDaysAgo(0),
+  status: "Active",
+};
+
+/* ---------------------------------------------------------
+   SMALL COMPONENTS
+--------------------------------------------------------- */
+
+function SortIcon({ active, dir }) {
+  if (!active) return <ArrowUpDown size={13} aria-hidden="true" />;
+  return dir === "asc" ? (
+    <ArrowUp size={13} aria-hidden="true" />
+  ) : (
+    <ArrowDown size={13} aria-hidden="true" />
+  );
+}
+
+function Avatar({ student, large }) {
   return (
-    <div>
-      <h1>Students</h1>
+    <span
+      className={`st-avatar ${toneFor(student.id)} ${large ? "st-avatar-lg" : ""}`}
+      aria-hidden="true"
+    >
+      {initials(student.name)}
+    </span>
+  );
+}
+
+function StatusBadge({ status }) {
+  return (
+    <span className={`st-status st-status-${status.toLowerCase()}`}>
+      {status}
+    </span>
+  );
+}
+
+function SummaryTiles({ list }) {
+  const total = list.length;
+  const active = list.filter((s) => s.status === "Active").length;
+  const inactive = total - active;
+  const courses = new Set(list.map((s) => s.course)).size;
+  const monthKey = isoDaysAgo(0).slice(0, 7);
+  const joinedThisMonth = list.filter(
+    (s) => s.joiningDate.slice(0, 7) === monthKey
+  ).length;
+
+  const tiles = [
+    {
+      Icon: Users,
+      title: "Total Students",
+      value: total,
+      note: `+${joinedThisMonth} this month`,
+      trend: true,
+    },
+    {
+      Icon: GraduationCap,
+      title: "Active Students",
+      value: active,
+      note: `${percentOf(active, total)} of total`,
+      tone: "green",
+    },
+    {
+      Icon: CircleX,
+      title: "Inactive Students",
+      value: inactive,
+      note: `${percentOf(inactive, total)} of total`,
+      tone: "red",
+    },
+    {
+      Icon: BookOpen,
+      title: "Courses",
+      value: courses,
+      note: "Total Courses",
+      tone: "purple",
+    },
+  ];
+
+  return (
+    <section className="st-summary" aria-label="Student summary">
+      {tiles.map(({ Icon, title, value, note, tone, trend }) => (
+        <div className="st-tile" key={title}>
+          <div className={`st-tile-icon ${tone ? `tone-${tone}` : ""}`}>
+            <Icon size={24} />
+          </div>
+          <div className="st-tile-text">
+            <p className="st-tile-title">{title}</p>
+            <h3>{value}</h3>
+            <span className={`st-tile-note ${trend ? "st-trend" : ""}`}>
+              {trend && <TrendingUp size={14} aria-hidden="true" />}
+              {note}
+            </span>
+          </div>
+        </div>
+      ))}
+    </section>
+  );
+}
+
+function Modal({ title, onClose, children }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose();
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div className="st-modal-overlay" onClick={onClose}>
+      <div
+        className="st-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="st-modal-header">
+          <h3>{title}</h3>
+          <button
+            type="button"
+            className="st-modal-close"
+            onClick={onClose}
+            aria-label="Close"
+          >
+            <X size={20} />
+          </button>
+        </div>
+        {children}
+      </div>
     </div>
   );
 }
+
+function StudentDetails({ item, onClose }) {
+  return (
+    <Modal title={item.name} onClose={onClose}>
+      <div className="st-details-head">
+        <Avatar student={item} large />
+        <div>
+          <strong>{item.name}</strong>
+          <span>{item.id}</span>
+        </div>
+      </div>
+      <dl className="st-details">
+        <div><dt>Email</dt><dd>{item.email}</dd></div>
+        <div><dt>Phone</dt><dd>{formatPhone(item.phone)}</dd></div>
+        <div><dt>Course</dt><dd>{item.course}</dd></div>
+        <div><dt>Batch</dt><dd>{item.batch}</dd></div>
+        <div><dt>Joining date</dt><dd>{formatDate(item.joiningDate)}</dd></div>
+        <div><dt>Status</dt><dd><StatusBadge status={item.status} /></dd></div>
+      </dl>
+    </Modal>
+  );
+}
+
+function StudentForm({ initial, list, onSave, onClose }) {
+  const isEdit = Boolean(initial);
+  const [form, setForm] = useState(initial || EMPTY_FORM);
+  const [error, setError] = useState("");
+
+  const change = (e) => {
+    const { name, value } = e.target;
+    setError("");
+    /* picking a course also picks that course's first batch */
+    if (name === "course") {
+      setForm({ ...form, course: value, batch: COURSE_BATCHES[value][0] });
+      return;
+    }
+    setForm({ ...form, [name]: value });
+  };
+
+  const submit = (e) => {
+    e.preventDefault();
+    const problem = validateStudent(form, list, initial?.id);
+    if (problem) {
+      setError(problem);
+      return;
+    }
+    onSave({
+      ...form,
+      name: form.name.trim(),
+      email: form.email.trim(),
+      phone: normalizePhone(form.phone),
+    });
+  };
+
+  return (
+    <Modal title={isEdit ? "Edit student" : "Add student"} onClose={onClose}>
+      <form className="st-form" onSubmit={submit} noValidate>
+        <label>
+          Full name
+          <input name="name" value={form.name} onChange={change} placeholder="e.g. Rahul Sharma" autoFocus />
+        </label>
+        <label>
+          Email
+          <input name="email" type="email" value={form.email} onChange={change} placeholder="name@example.com" />
+        </label>
+        <label>
+          Phone
+          <input name="phone" type="tel" value={form.phone} onChange={change} placeholder="10-digit mobile number" />
+        </label>
+        <div className="st-form-row">
+          <label>
+            Course
+            <select name="course" value={form.course} onChange={change}>
+              {COURSES.map((c) => (
+                <option key={c} value={c}>{c}</option>
+              ))}
+            </select>
+          </label>
+          <label>
+            Batch
+            <select name="batch" value={form.batch} onChange={change}>
+              {COURSE_BATCHES[form.course].map((b) => (
+                <option key={b} value={b}>{b}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+        <div className="st-form-row">
+          <label>
+            Joining date
+            <input name="joiningDate" type="date" value={form.joiningDate} onChange={change} />
+          </label>
+          <label>
+            Status
+            <select name="status" value={form.status} onChange={change}>
+              <option>Active</option>
+              <option>Inactive</option>
+            </select>
+          </label>
+        </div>
+
+        {error && <p className="st-form-error" role="alert">{error}</p>}
+
+        <div className="st-form-actions">
+          <button type="button" className="st-btn st-btn-outline" onClick={onClose}>
+            Cancel
+          </button>
+          <button type="submit" className="st-btn">
+            {isEdit ? "Save changes" : "Add student"}
+          </button>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/* ---------------------------------------------------------
+   PAGE
+--------------------------------------------------------- */
+
+function Students() {
+  const [students, setStudents] = useState(initialStudents);
+  const [search, setSearch] = useState("");
+  const [course, setCourse] = useState("All");
+  const [batch, setBatch] = useState("All");
+  const [status, setStatus] = useState("All");
+  const [sort, setSort] = useState({ key: null, dir: "asc" });
+  const [page, setPage] = useState(1);
+
+  const [viewing, setViewing] = useState(null);
+  const [editing, setEditing] = useState(null); // student object, or "new"
+  const [menu, setMenu] = useState(null); // { id, style }
+  const [notice, setNotice] = useState(null); // { type, text }
+
+  const importRef = useRef(null);
+
+  /* close the row menu on outside click, scroll or resize */
+  useEffect(() => {
+    if (!menu) return undefined;
+    const close = () => setMenu(null);
+    document.addEventListener("click", close);
+    window.addEventListener("scroll", close, true);
+    window.addEventListener("resize", close);
+    return () => {
+      document.removeEventListener("click", close);
+      window.removeEventListener("scroll", close, true);
+      window.removeEventListener("resize", close);
+    };
+  }, [menu]);
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    const filtered = students.filter(
+      (s) =>
+        (course === "All" || s.course === course) &&
+        (batch === "All" || s.batch === batch) &&
+        (status === "All" || s.status === status) &&
+        (!q ||
+          s.name.toLowerCase().includes(q) ||
+          s.id.toLowerCase().includes(q) ||
+          s.email.toLowerCase().includes(q) ||
+          s.phone.includes(q.replace(/\D/g, "") || "\u0000"))
+    );
+    if (!sort.key) return filtered;
+    const sorted = [...filtered].sort(SORTERS[sort.key]);
+    return sort.dir === "desc" ? sorted.reverse() : sorted;
+  }, [students, search, course, batch, status, sort]);
+
+  const totalPages = Math.max(1, Math.ceil(visible.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const start = (safePage - 1) * PAGE_SIZE;
+  const rows = visible.slice(start, start + PAGE_SIZE);
+
+  /* Click once = ascending, again = descending, third click = original order */
+  const toggleSort = (key) =>
+    setSort((prev) => {
+      if (prev.key !== key) return { key, dir: "asc" };
+      if (prev.dir === "asc") return { key, dir: "desc" };
+      return { key: null, dir: "asc" };
+    });
+
+  const ariaSort = (col) => {
+    if (!col.sortable) return undefined;
+    if (sort.key !== col.key) return "none";
+    return sort.dir === "asc" ? "ascending" : "descending";
+  };
+
+  const resetFilters = () => {
+    setSearch("");
+    setCourse("All");
+    setBatch("All");
+    setStatus("All");
+    setSort({ key: null, dir: "asc" });
+    setPage(1);
+  };
+
+  const saveStudent = (data) => {
+    if (editing && editing !== "new") {
+      setStudents((prev) =>
+        prev.map((s) => (s.id === editing.id ? { ...s, ...data } : s))
+      );
+      setNotice({ type: "success", text: `${data.name} was updated.` });
+    } else {
+      setStudents((prev) => [{ ...data, id: nextStudentId(prev) }, ...prev]);
+      resetFilters();
+      setNotice({ type: "success", text: `${data.name} was added.` });
+    }
+    setEditing(null);
+  };
+
+  const toggleStatus = (id) => {
+    setStudents((prev) =>
+      prev.map((s) =>
+        s.id === id
+          ? { ...s, status: s.status === "Active" ? "Inactive" : "Active" }
+          : s
+      )
+    );
+    setMenu(null);
+  };
+
+  const deleteStudent = (item) => {
+    setMenu(null);
+    if (window.confirm(`Delete ${item.name}? This cannot be undone.`)) {
+      setStudents((prev) => prev.filter((s) => s.id !== item.id));
+      setNotice({ type: "success", text: `${item.name} was deleted.` });
+    }
+  };
+
+  /* Open the row menu next to its button. It is fixed-position so the
+     table's horizontal scroll never clips it, and it flips upward near
+     the bottom of the screen. */
+  const openMenu = (e, id) => {
+    e.stopPropagation();
+    if (menu?.id === id) {
+      setMenu(null);
+      return;
+    }
+    const rect = e.currentTarget.getBoundingClientRect();
+    const right = window.innerWidth - rect.right;
+    const style =
+      rect.bottom + 110 > window.innerHeight
+        ? { bottom: window.innerHeight - rect.top + 6, right }
+        : { top: rect.bottom + 6, right };
+    setMenu({ id, style });
+  };
+
+  /* CSV columns: name, email, phone, course, batch, joining date, status */
+  const handleImport = async (e) => {
+    const file = e.target.files?.[0];
+    e.target.value = "";
+    if (!file) return;
+
+    if (!/\.csv$/i.test(file.name)) {
+      setNotice({ type: "error", text: "Choose a .csv file to import." });
+      return;
+    }
+
+    const lines = (await file.text())
+      .split(/\r?\n/)
+      .map((line) => line.trim())
+      .filter(Boolean);
+    if (lines.length && /email/i.test(lines[0])) lines.shift(); // header row
+
+    let working = students;
+    const added = [];
+    let skipped = 0;
+
+    lines.forEach((line) => {
+      const [name = "", email = "", phone = "", c = "", b = "", date = "", st = ""] =
+        line.split(",").map((cell) => cell.trim());
+
+      const matchedCourse =
+        COURSES.find((x) => x.toLowerCase() === c.toLowerCase()) || COURSES[0];
+      const batches = COURSE_BATCHES[matchedCourse];
+      const row = {
+        name,
+        email,
+        phone: normalizePhone(phone),
+        course: matchedCourse,
+        batch: batches.find((x) => x.toLowerCase() === b.toLowerCase()) || batches[0],
+        joiningDate: /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : isoDaysAgo(0),
+        status: /^inactive$/i.test(st) ? "Inactive" : "Active",
+      };
+
+      if (validateStudent(row, working)) {
+        skipped += 1;
+        return;
+      }
+      const student = { ...row, id: nextStudentId(working) };
+      working = [student, ...working];
+      added.push(student);
+    });
+
+    if (added.length) {
+      setStudents(working);
+      resetFilters();
+    }
+    setNotice({
+      type: added.length ? "success" : "error",
+      text: added.length
+        ? `Imported ${added.length} ${added.length === 1 ? "student" : "students"}${
+            skipped ? `. Skipped ${skipped} invalid or duplicate rows` : ""
+          }.`
+        : "No students were imported. Check the file format and try again.",
+    });
+  };
+
+  const menuStudent = menu ? students.find((s) => s.id === menu.id) : null;
+  const showingFrom = visible.length === 0 ? 0 : start + 1;
+  const showingTo = Math.min(start + PAGE_SIZE, visible.length);
+
+  return (
+    <div className="students-page">
+      <div className="students-container">
+        {/* Header */}
+        <header className="st-page-header">
+          <div className="st-title-row">
+            <span className="st-title-icon" aria-hidden="true">
+              <Users size={30} strokeWidth={1.8} />
+            </span>
+            <div className="st-title-text">
+              <h1>Students</h1>
+              <p>Manage student records, add new students and view detailed information.</p>
+            </div>
+          </div>
+
+          <div className="st-header-actions">
+            <button
+              type="button"
+              className="st-btn st-btn-outline st-btn-dark"
+              onClick={() => importRef.current?.click()}
+              title="Import a CSV with: name, email, phone, course, batch, joining date, status"
+            >
+              <Upload size={17} />
+              Import
+            </button>
+            <button type="button" className="st-btn" onClick={() => setEditing("new")}>
+              <Plus size={18} />
+              Add Student
+            </button>
+            <input
+              ref={importRef}
+              type="file"
+              accept=".csv,text/csv"
+              hidden
+              onChange={handleImport}
+            />
+          </div>
+        </header>
+
+        {notice && (
+          <div className={`st-notice st-notice-${notice.type}`} role="status">
+            <span>{notice.text}</span>
+            <button
+              type="button"
+              onClick={() => setNotice(null)}
+              aria-label="Dismiss message"
+            >
+              <X size={16} />
+            </button>
+          </div>
+        )}
+
+        {/* Search and filters */}
+        <section className="st-toolbar" aria-label="Search and filters">
+          <label className="st-search">
+            <Search size={17} />
+            <input
+              type="search"
+              placeholder="Search by name, student ID, email or phone"
+              aria-label="Search students"
+              value={search}
+              onChange={(e) => {
+                setSearch(e.target.value);
+                setPage(1);
+              }}
+            />
+          </label>
+
+          <select
+            className="st-select"
+            aria-label="Filter by course"
+            value={course}
+            onChange={(e) => {
+              setCourse(e.target.value);
+              setBatch("All");
+              setPage(1);
+            }}
+          >
+            <option value="All">All Courses</option>
+            {COURSES.map((c) => (
+              <option key={c} value={c}>{c}</option>
+            ))}
+          </select>
+
+          <select
+            className="st-select"
+            aria-label="Filter by batch"
+            value={batch}
+            onChange={(e) => {
+              setBatch(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="All">All Batches</option>
+            {(course === "All" ? ALL_BATCHES : COURSE_BATCHES[course]).map((b) => (
+              <option key={b} value={b}>{b}</option>
+            ))}
+          </select>
+
+          <select
+            className="st-select"
+            aria-label="Filter by status"
+            value={status}
+            onChange={(e) => {
+              setStatus(e.target.value);
+              setPage(1);
+            }}
+          >
+            <option value="All">All Status</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+          </select>
+
+          <button type="button" className="st-reset" onClick={resetFilters}>
+            <RotateCcw size={15} />
+            Reset
+          </button>
+        </section>
+
+        <SummaryTiles list={students} />
+
+        {/* Table */}
+        <section className="st-card" aria-label="All students">
+          <div className="st-table-wrapper">
+            <table className="st-table">
+              <thead>
+                <tr>
+                  {COLUMNS.map((col) => (
+                    <th key={col.key} scope="col" aria-sort={ariaSort(col)}>
+                      {col.sortable ? (
+                        <button
+                          type="button"
+                          className="st-sort"
+                          onClick={() => toggleSort(col.key)}
+                        >
+                          {col.label}
+                          <SortIcon active={sort.key === col.key} dir={sort.dir} />
+                        </button>
+                      ) : (
+                        col.label
+                      )}
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+
+              <tbody>
+                {rows.length === 0 && (
+                  <tr className="st-empty-row">
+                    <td colSpan={COLUMNS.length}>No students match your filters.</td>
+                  </tr>
+                )}
+
+                {rows.map((s) => (
+                  <tr key={s.id}>
+                    <td data-label="Student ID">
+                      <span className="st-id">{s.id}</span>
+                    </td>
+                    <td data-label="Profile">
+                      <Avatar student={s} />
+                    </td>
+                    <td data-label="Name">
+                      <span className="st-name">{s.name}</span>
+                    </td>
+                    <td data-label="Email">
+                      <a className="st-email" href={`mailto:${s.email}`}>
+                        {s.email}
+                      </a>
+                    </td>
+                    <td data-label="Phone">{formatPhone(s.phone)}</td>
+                    <td data-label="Course">{s.course}</td>
+                    <td data-label="Batch">{s.batch}</td>
+                    <td data-label="Joining Date">{formatDate(s.joiningDate)}</td>
+                    <td data-label="Status">
+                      <StatusBadge status={s.status} />
+                    </td>
+                    <td data-label="Actions">
+                      <div className="st-actions">
+                        <button
+                          type="button"
+                          className="st-icon-btn"
+                          aria-label={`View ${s.name}`}
+                          title="View"
+                          onClick={() => setViewing(s)}
+                        >
+                          <Eye size={17} />
+                        </button>
+                        <button
+                          type="button"
+                          className="st-icon-btn"
+                          aria-label={`Edit ${s.name}`}
+                          title="Edit"
+                          onClick={() => setEditing(s)}
+                        >
+                          <Pencil size={16} />
+                        </button>
+                        <button
+                          type="button"
+                          className="st-icon-btn"
+                          aria-label={`More actions for ${s.name}`}
+                          aria-haspopup="menu"
+                          aria-expanded={menu?.id === s.id}
+                          title="More"
+                          onClick={(e) => openMenu(e, s.id)}
+                        >
+                          <EllipsisVertical size={17} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        {/* Footer */}
+        <div className="st-footer">
+          <p aria-live="polite">
+            Showing {showingFrom} to {showingTo} of {visible.length} students
+          </p>
+
+          <div className="st-pagination">
+            <button
+              type="button"
+              aria-label="Previous page"
+              disabled={safePage === 1}
+              onClick={() => setPage(safePage - 1)}
+            >
+              <ChevronLeft size={18} />
+            </button>
+
+            {Array.from({ length: totalPages }, (_, i) => (
+              <button
+                key={i}
+                type="button"
+                className={safePage === i + 1 ? "active" : ""}
+                aria-current={safePage === i + 1 ? "page" : undefined}
+                onClick={() => setPage(i + 1)}
+              >
+                {i + 1}
+              </button>
+            ))}
+
+            <button
+              type="button"
+              aria-label="Next page"
+              disabled={safePage === totalPages}
+              onClick={() => setPage(safePage + 1)}
+            >
+              <ChevronRight size={18} />
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {menuStudent && (
+        <div
+          className="st-menu"
+          role="menu"
+          style={menu.style}
+          onClick={(e) => e.stopPropagation()}
+        >
+          <button type="button" role="menuitem" onClick={() => toggleStatus(menuStudent.id)}>
+            {menuStudent.status === "Active" ? "Mark as inactive" : "Mark as active"}
+          </button>
+          <button
+            type="button"
+            role="menuitem"
+            className="st-menu-danger"
+            onClick={() => deleteStudent(menuStudent)}
+          >
+            Delete student
+          </button>
+        </div>
+      )}
+
+      {viewing && <StudentDetails item={viewing} onClose={() => setViewing(null)} />}
+
+      {editing && (
+        <StudentForm
+          initial={editing === "new" ? null : editing}
+          list={students}
+          onSave={saveStudent}
+          onClose={() => setEditing(null)}
+        />
+      )}
+    </div>
+  );
+}
+
+export default Students;
