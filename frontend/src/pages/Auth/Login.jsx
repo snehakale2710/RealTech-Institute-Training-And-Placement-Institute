@@ -1,8 +1,9 @@
 import { useState } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import "./Login.css";
 import logo from "../../assets/logo.png";
 import heroImg from "../../assets/login-hero.png";
+import { getSession, homeFor, login } from "../../services/authService";
 
 const MailIcon = () => (
   <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
@@ -32,6 +33,10 @@ export default function Login() {
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
 
+  /* already logged in: go straight to your own dashboard */
+  const session = getSession();
+  if (session) return <Navigate to={homeFor(session.role)} replace />;
+
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
     setError("");
@@ -43,11 +48,9 @@ export default function Login() {
       setError("Enter your email and password to log in.");
       return;
     }
-    // TODO: replace with your API call
-    console.log("Login:", form);
-    // Temporary role check until the backend returns a role:
-    // an email containing "admin" goes to the admin portal.
-    navigate(form.email.toLowerCase().includes("admin") ? "/admin/dashboard" : "/student/dashboard");
+    // TODO: replace login() with your API call that returns the user's role
+    const user = login(form.email);
+    navigate(homeFor(user.role), { replace: true });
   };
 
   return (

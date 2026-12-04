@@ -17,6 +17,7 @@ import {
   LogOut,
 } from "lucide-react";
 
+import { logout } from "../../services/authService";
 import "./AdminSidebar.css";
 
 const menuGroups = [
@@ -131,7 +132,13 @@ function AdminSidebar() {
       </nav>
 
       <div className="admin-sidebar-footer">
-        <NavLink to="/login" className="admin-menu-item admin-logout" title="Logout">
+        {/* logout() clears the session, then the link opens the login page */}
+        <NavLink
+          to="/login"
+          className="admin-menu-item admin-logout"
+          title="Logout"
+          onClick={logout}
+        >
           <LogOut size={19} strokeWidth={1.8} />
           <span className="admin-menu-label">
             <span className="admin-menu-name">Logout</span>
