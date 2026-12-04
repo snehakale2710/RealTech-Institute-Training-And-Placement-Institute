@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import "./login.css";
+import "./Login.css";
 import logo from "../../assets/logo.png";
 import heroImg from "../../assets/login-hero.png";
 
@@ -45,7 +45,9 @@ export default function Login() {
     }
     // TODO: replace with your API call
     console.log("Login:", form);
-    navigate("/dashboard"); // change to your real route once it exists
+    // Temporary role check until the backend returns a role:
+    // an email containing "admin" goes to the admin portal.
+    navigate(form.email.toLowerCase().includes("admin") ? "/admin/dashboard" : "/student/dashboard");
   };
 
   return (
@@ -92,7 +94,6 @@ export default function Login() {
               </button>
             </label>
 
-            {/* Change "#" to "/forgot-password" once that page exists */}
             <Link to="/forgot-password" className="login-forgot">Forgot password?</Link>
 
             {error && <p className="login-error" role="alert">{error}</p>}
